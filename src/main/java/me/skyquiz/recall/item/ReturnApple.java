@@ -3,33 +3,36 @@ package me.skyquiz.recall.item;
 import eu.pb4.polymer.core.api.item.SimplePolymerItem;
 import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 import me.skyquiz.recall.Recall;
-import net.minecraft.component.type.ConsumableComponent;
-import net.minecraft.component.type.FoodComponent;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.item.*;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Rarity;
-import net.minecraft.world.World;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.Consumable;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.item.*;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.Level;
 import xyz.nucleoid.packettweaker.PacketContext;
 
 public class ReturnApple extends SimplePolymerItem {
-    private static final FoodComponent RETURN_APPLE_COMPONENT = new FoodComponent.Builder()
+    private static final FoodProperties RETURN_APPLE_COMPONENT = new FoodProperties.Builder()
             .alwaysEdible()
             .nutrition(4)
             .saturationModifier(0.3f)
             .build();
 
-    private static final ConsumableComponent RETURN_APPLE_CONSUMABLE_COMPONENT = ConsumableComponent.builder()
-            .consumeParticles(true)
-            .sound(SoundEvents.ENTITY_GENERIC_EAT)
+    private static final Consumable RETURN_APPLE_CONSUMABLE_COMPONENT = Consumable.builder()
+            .hasConsumeParticles(true)
+            .sound(SoundEvents.GENERIC_EAT)
             .build();
 
 
 
-    public ReturnApple(net.minecraft.item.Item.Settings settings) {
+    public ReturnApple(net.minecraft.world.item.Item.Properties settings) {
         super(settings
                 .food(RETURN_APPLE_COMPONENT, RETURN_APPLE_CONSUMABLE_COMPONENT)
                 .rarity(Rarity.RARE)
@@ -48,10 +51,10 @@ public class ReturnApple extends SimplePolymerItem {
     }
 
     @Override
-    public ItemStack finishUsing(ItemStack stack, World world, LivingEntity user) {
-        if (user instanceof ServerPlayerEntity player) {
-            player.addStatusEffect(new StatusEffectInstance(Recall.RECALL, Recall.TIME_TO_TP_TICKS, 0));
+    public ItemStack finishUsingItem(ItemStack stack, Level world, LivingEntity user) {
+        if (user instanceof ServerPlayer player) {
+            player.addEffect(new MobEffectInstance(Recall.RECALL, Recall.TIME_TO_TP_TICKS, 0));
         }
-        return super.finishUsing(stack, world, user);
+        return super.finishUsingItem(stack, world, user);
     }
 }

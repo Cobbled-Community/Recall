@@ -12,26 +12,26 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.fabricmc.fabric.api.registry.FabricBrewingRecipeRegistryBuilder;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.component.type.PotionContentsComponent;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.item.Items;
-import net.minecraft.loot.LootPool;
-import net.minecraft.loot.entry.ItemEntry;
-import net.minecraft.loot.function.SetCountLootFunction;
-import net.minecraft.loot.provider.number.ConstantLootNumberProvider;
-import net.minecraft.loot.provider.number.UniformLootNumberProvider;
-import net.minecraft.potion.Potion;
-import net.minecraft.potion.Potions;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
+import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Holder;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -45,28 +45,28 @@ public class Recall implements ModInitializer {
     public static final int INSTABILITY_TELEPORT_TICK = 1;
 
 
-    public static final RegistryKey<Item> RETURN_APPLE_KEY = RegistryKey.of(RegistryKeys.ITEM, Identifier.of(MOD_ID, "return_apple"));
-    public static final Item RETURN_APPLE = register(new ReturnApple(new Item.Settings().registryKey(RETURN_APPLE_KEY)), RETURN_APPLE_KEY);
+    public static final ResourceKey<Item> RETURN_APPLE_KEY = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "return_apple"));
+    public static final Item RETURN_APPLE = register(new ReturnApple(new Item.Properties().setId(RETURN_APPLE_KEY)), RETURN_APPLE_KEY);
 
-    public static final RegistryKey<Item> RETURN_POTION_KEY = RegistryKey.of(RegistryKeys.ITEM, Identifier.of(MOD_ID, "return_potion"));
-    public static final Item RETURN_POTION = register(new ReturnPotion(new Item.Settings().registryKey(RETURN_POTION_KEY)), RETURN_POTION_KEY);
+    public static final ResourceKey<Item> RETURN_POTION_KEY = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "return_potion"));
+    public static final Item RETURN_POTION = register(new ReturnPotion(new Item.Properties().setId(RETURN_POTION_KEY)), RETURN_POTION_KEY);
 
 
-    public static final RegistryEntry<StatusEffect> RECALL;
-    public static final RegistryEntry<StatusEffect> INSTABILITY;
+    public static final Holder<MobEffect> RECALL;
+    public static final Holder<MobEffect> INSTABILITY;
 
     public static final Potion INSTABILITY_POTION;
     public static final Potion STRONG_INSTABILITY_POTION;
 
 
     static {
-        RECALL = Registry.registerReference(Registries.STATUS_EFFECT, Identifier.of(MOD_ID, "recall"), new RecallStatusEffect());
-        INSTABILITY = Registry.registerReference(Registries.STATUS_EFFECT, Identifier.of(MOD_ID, "instability"), new InstabilityStatusEffect());
-        INSTABILITY_POTION = Registry.register(Registries.POTION, Identifier.of(MOD_ID, "instability"),
-                new SimplePolymerPotion("instability", new StatusEffectInstance(Recall.INSTABILITY, 1, 0))
+        RECALL = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, Identifier.fromNamespaceAndPath(MOD_ID, "recall"), new RecallStatusEffect());
+        INSTABILITY = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, Identifier.fromNamespaceAndPath(MOD_ID, "instability"), new InstabilityStatusEffect());
+        INSTABILITY_POTION = Registry.register(BuiltInRegistries.POTION, Identifier.fromNamespaceAndPath(MOD_ID, "instability"),
+                new SimplePolymerPotion("instability", new MobEffectInstance(Recall.INSTABILITY, 1, 0))
         );
-        STRONG_INSTABILITY_POTION = Registry.register(Registries.POTION, Identifier.of(MOD_ID, "strong_instability"),
-                new SimplePolymerPotion("strong_instability", new StatusEffectInstance(Recall.INSTABILITY, 1, 1))
+        STRONG_INSTABILITY_POTION = Registry.register(BuiltInRegistries.POTION, Identifier.fromNamespaceAndPath(MOD_ID, "strong_instability"),
+                new SimplePolymerPotion("strong_instability", new MobEffectInstance(Recall.INSTABILITY, 1, 1))
         );
     }
 
@@ -80,11 +80,11 @@ public class Recall implements ModInitializer {
         boolean valid = PolymerResourcePackUtils.addModAssets(MOD_ID);
         if (valid) LOGGER.info("Added Resources to Polymer");
 
-        RegistryEntry<Potion> instability_entry = Registries.POTION.getEntry(INSTABILITY_POTION);
-        RegistryEntry<Potion> strong_instability_entry = Registries.POTION.getEntry(STRONG_INSTABILITY_POTION);
+        Holder<Potion> instability_entry = BuiltInRegistries.POTION.wrapAsHolder(INSTABILITY_POTION);
+        Holder<Potion> strong_instability_entry = BuiltInRegistries.POTION.wrapAsHolder(STRONG_INSTABILITY_POTION);
 
         FabricBrewingRecipeRegistryBuilder.BUILD.register(builder ->
-                builder.registerPotionRecipe(
+                builder.addMix(
                         // Input potion.
                         Potions.AWKWARD,
                         // Ingredient
@@ -93,7 +93,7 @@ public class Recall implements ModInitializer {
                         instability_entry
                 ));
         FabricBrewingRecipeRegistryBuilder.BUILD.register(builder ->
-                builder.registerPotionRecipe(
+                builder.addMix(
                         // Input potion.
                         instability_entry,
                         // Ingredient
@@ -104,48 +104,48 @@ public class Recall implements ModInitializer {
 
 
         // Register items to custom group
-        PolymerItemGroupUtils.registerPolymerItemGroup(Identifier.of(MOD_ID, "recall"), ItemGroup.create(ItemGroup.Row.BOTTOM, -1)
-                .icon(RETURN_APPLE::getDefaultStack)
-                .displayName(Text.translatable("itemgroup." + MOD_ID))
-                .entries(((displayContext, entries) -> {
-                    entries.add(RETURN_APPLE);
-                    entries.add(RETURN_POTION);
-                    entries.add(PotionContentsComponent.createStack(Items.POTION, instability_entry));
-                    entries.add(PotionContentsComponent.createStack(Items.SPLASH_POTION, instability_entry));
-                    entries.add(PotionContentsComponent.createStack(Items.LINGERING_POTION, instability_entry));
-                    entries.add(PotionContentsComponent.createStack(Items.TIPPED_ARROW, instability_entry));
-                    entries.add(PotionContentsComponent.createStack(Items.POTION, strong_instability_entry));
-                    entries.add(PotionContentsComponent.createStack(Items.SPLASH_POTION, strong_instability_entry));
-                    entries.add(PotionContentsComponent.createStack(Items.LINGERING_POTION, strong_instability_entry));
-                    entries.add(PotionContentsComponent.createStack(Items.TIPPED_ARROW, strong_instability_entry));
+        PolymerItemGroupUtils.registerPolymerItemGroup(Identifier.fromNamespaceAndPath(MOD_ID, "recall"), CreativeModeTab.builder(CreativeModeTab.Row.BOTTOM, -1)
+                .icon(RETURN_APPLE::getDefaultInstance)
+                .title(Component.translatable("itemgroup." + MOD_ID))
+                .displayItems(((displayContext, entries) -> {
+                    entries.accept(RETURN_APPLE);
+                    entries.accept(RETURN_POTION);
+                    entries.accept(PotionContents.createItemStack(Items.POTION, instability_entry));
+                    entries.accept(PotionContents.createItemStack(Items.SPLASH_POTION, instability_entry));
+                    entries.accept(PotionContents.createItemStack(Items.LINGERING_POTION, instability_entry));
+                    entries.accept(PotionContents.createItemStack(Items.TIPPED_ARROW, instability_entry));
+                    entries.accept(PotionContents.createItemStack(Items.POTION, strong_instability_entry));
+                    entries.accept(PotionContents.createItemStack(Items.SPLASH_POTION, strong_instability_entry));
+                    entries.accept(PotionContents.createItemStack(Items.LINGERING_POTION, strong_instability_entry));
+                    entries.accept(PotionContents.createItemStack(Items.TIPPED_ARROW, strong_instability_entry));
                 })).build());
 
         // Add recall items to Vaulted End vaults, if the mod exists
         if (FabricLoader.getInstance().isModLoaded(VaultedEnd.MOD_ID)) {
             LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
-                if (key.getValue().equals(Identifier.of(VaultedEnd.MOD_ID, "vaults/normal/elytra"))) {
-                    LootPool.Builder poolBuilder = LootPool.builder()
-                            .rolls(ConstantLootNumberProvider.create(1))
-                            .with(ItemEntry.builder(RETURN_APPLE))
-                            .apply(SetCountLootFunction.builder(UniformLootNumberProvider.create(1.0f, 4.0f)).build());
-                    tableBuilder.pool(poolBuilder);
+                if (key.identifier().equals(Identifier.fromNamespaceAndPath(VaultedEnd.MOD_ID, "vaults/normal/elytra"))) {
+                    LootPool.Builder poolBuilder = LootPool.lootPool()
+                            .setRolls(ConstantValue.exactly(1))
+                            .add(LootItem.lootTableItem(RETURN_APPLE))
+                            .apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0f, 4.0f)).build());
+                    tableBuilder.withPool(poolBuilder);
                 }
             });
 
             LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
-                if (key.getValue().equals(Identifier.of(VaultedEnd.MOD_ID, "vaults/ominous/elytra"))) {
-                    LootPool.Builder poolBuilder = LootPool.builder()
-                            .rolls(ConstantLootNumberProvider.create(1))
-                            .with(ItemEntry.builder(RETURN_POTION))
-                            .apply(SetCountLootFunction.builder(UniformLootNumberProvider.create(1.0f, 2.0f)).build());
-                    tableBuilder.pool(poolBuilder);
+                if (key.identifier().equals(Identifier.fromNamespaceAndPath(VaultedEnd.MOD_ID, "vaults/ominous/elytra"))) {
+                    LootPool.Builder poolBuilder = LootPool.lootPool()
+                            .setRolls(ConstantValue.exactly(1))
+                            .add(LootItem.lootTableItem(RETURN_POTION))
+                            .apply(SetItemCountFunction.setCount(UniformGenerator.between(1.0f, 2.0f)).build());
+                    tableBuilder.withPool(poolBuilder);
                 }
             });
         }
     }
 
 
-    public static Item register(Item item, RegistryKey<Item> registryKey) {
-        return Registry.register(Registries.ITEM, registryKey.getValue(), item);
+    public static Item register(Item item, ResourceKey<Item> registryKey) {
+        return Registry.register(BuiltInRegistries.ITEM, registryKey.identifier(), item);
     }
 }
